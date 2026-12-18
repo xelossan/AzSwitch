@@ -1,27 +1,38 @@
 # winget source
 
-AzSwitch is installed and updated with winget from the same self-hosted source as
-[EdgeLink](https://github.com/xelossan/EdgeLink) and [Houston](https://github.com/xelossan/Houston);
-the server and its setup are described in
-[EdgeLink's deploy/winget-source](https://github.com/xelossan/EdgeLink/tree/master/deploy/winget-source).
-Nothing but manifests is hosted there; the installer is downloaded from AzSwitch's GitHub releases.
+AzSwitch is installed and updated with winget from a self-hosted package source. Only manifests are
+kept there; winget downloads the installer from this repository's GitHub releases. The server is
+set up and run outside this repository; it checks this repository's releases every hour.
 
-How a release reaches winget:
+## Releasing a new version
 
-1. A `v*` tag makes the release workflow run `New-Manifest.ps1` and attach `xelossan.AzSwitch.yaml`
-   to the GitHub release.
-2. On the server, `rewinged-sync` copies the manifests of new releases of the repositories in its
-   `PACKAGES` list, this one among them, into the directory rewinged serves.
-
-## Client
-
-With the source added once (see EdgeLink's instructions), in any terminal:
+Nothing in this folder needs to change. Tag the commit and push the tag:
 
 ```powershell
-winget install xelossan.AzSwitch -s <source name>
+git tag v1.2.3
+git push origin v1.2.3
+```
+
+The release workflow builds the version from the tag (the `<Version>` in the project file is used
+only for untagged builds, so bump it too to keep local builds labelled right), creates the GitHub
+release with the installer, and attaches `xelossan.AzSwitch.yaml` written by `New-Manifest.ps1`.
+Within the hour the source picks the manifest up, and `winget upgrade` offers the new version.
+
+## Installing
+
+Once, in an elevated terminal:
+
+```powershell
+winget source add -n xsan -a https://<host>/winget/api -t Microsoft.Rest
+```
+
+Then, in any terminal:
+
+```powershell
+winget install xelossan.AzSwitch -s xsan
 winget upgrade xelossan.AzSwitch
 ```
 
-The package is the per-user installer (`installer/AzSwitch.iss`): no administrator rights needed. It
-needs the .NET 10 Desktop Runtime (`winget install Microsoft.DotNet.DesktopRuntime.10`). An upgrade
+The package is the per-user installer (`installer/AzSwitch.iss`): no administrator rights needed.
+It needs the .NET 10 Desktop Runtime (`winget install Microsoft.DotNet.DesktopRuntime.10`). An upgrade
 stops a running AzSwitch and starts it again afterwards.
