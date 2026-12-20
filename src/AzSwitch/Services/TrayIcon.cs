@@ -59,7 +59,10 @@ internal sealed class TrayIcon : IDisposable {
         Update();
     }
 
-    public void OpenPanel() => _flyout.Open();
+    public void OpenPanel()
+    {
+        if (!_flyout.IsOpen) _flyout.Open();
+    }
 
     /// <summary>The application's own menu: on a right click, and behind the panel's ⋯ button.</summary>
     /// <param name="fromTray">Opened from the icon: it must take the foreground to close on a click elsewhere. From the panel it must not, or the panel would close.</param>
@@ -142,7 +145,7 @@ internal sealed class TrayIcon : IDisposable {
             action();
         }
         catch (Exception e) {
-            System.Diagnostics.Debug.WriteLine(e);
+            Log.Write("Handling a tray icon click failed", e);
         }
     }
 

@@ -98,4 +98,29 @@ public class TenantsAndSettingsTests {
             Directory.Delete(dir, recursive: true);
         }
     }
+
+    [Fact]
+    public void A_typo_made_while_editing_loses_neither_the_edit_nor_the_settings_in_use()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "AzSwitch.Tests." + Guid.NewGuid().ToString("N"));
+        try {
+            var store = new SettingsStore(dir);
+            store.Tenant("abc").Alias = "Work";
+            store.Save();
+
+            const string edited = "{ \"Tenants\": { \"abc\": { \"Alias\": \"Client\" }";
+            File.WriteAllText(store.FilePath, edited);
+            store.Load();
+            store.Save();
+
+            Assert.Equal(edited, File.ReadAllText(store.FilePath + ".broken"));
+            var loaded = new SettingsStore(dir);
+            loaded.Load();
+            Assert.Equal("Work", loaded.Current.Tenants["abc"].Alias);
+            Assert.False(File.Exists(store.FilePath + ".tmp"));
+        }
+        finally {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
 }

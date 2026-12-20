@@ -31,9 +31,11 @@ public sealed class Settings {
 public sealed class SettingsStore {
     private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
 
+    public static readonly string DefaultDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "AzSwitch");
+
     public SettingsStore(string? dir = null)
     {
-        Dir = dir ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "AzSwitch");
+        Dir = dir ?? DefaultDir;
     }
 
     public string Dir { get; }
@@ -42,6 +44,10 @@ public sealed class SettingsStore {
 
     public Settings Current { get; private set; } = new();
 
+    /// <summary>
+    /// Loads the settings. An unreadable file (a typo made while editing it) is set aside as *.broken,
+    /// and the settings loaded before, if any, stay in use.
+    /// </summary>
     public void Load()
     {
         try {
@@ -56,15 +62,23 @@ public sealed class SettingsStore {
             Current = s;
         }
         catch (Exception) {
-            // an unreadable file (a typo made while editing it) is not worth stopping for
-            Current = new Settings();
+            try {
+                File.Copy(FilePath, FilePath + ".broken", overwrite: true);
+            }
+            catch (Exception) {
+                // nothing more we can do
+            }
         }
     }
 
     public void Save()
     {
         Directory.CreateDirectory(Dir);
-        File.WriteAllText(FilePath, JsonSerializer.Serialize(Current, Options));
+
+        // write-then-rename so a crash mid-write cannot leave a truncated file behind
+        var temp = FilePath + ".tmp";
+        File.WriteAllText(temp, JsonSerializer.Serialize(Current, Options));
+        File.Move(temp, FilePath, overwrite: true);
     }
 
     public TenantInfo Tenant(string tenantId)
