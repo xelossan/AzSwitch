@@ -131,7 +131,7 @@ internal sealed class Controller : IDisposable {
             Subs = _profile.Load();
         }
         catch (Exception e) {
-            Debug.WriteLine(e);
+            Log.Write("Reading the Azure CLI profile failed", e);
         }
         Changed?.Invoke();
     }
@@ -291,7 +291,7 @@ internal sealed class Controller : IDisposable {
             if (changed) _settings.Save();
         }
         catch (Exception e) {
-            Debug.WriteLine(e);
+            Log.Write("Looking up tenant names failed", e);
         }
     }
 
